@@ -1,0 +1,107 @@
+收据接收及处理端（加湿器）
+
+
+
+
+#include <ESP8266WiFi.h>
+
+const char* ssid     = "mylover";
+//wifi用户名
+const char* password = "07260051";
+const char* host = "api.heclouds.com";
+
+void setup() {
+  Serial.begin(115200);
+  delay(10);
+
+  // We start by connecting to a WiFi network
+
+  Serial.println();
+  Serial.println();
+  Serial.print("Connecting to ");
+  Serial.println(ssid);
+  
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("");
+  Serial.println("WiFi connected");  
+  Serial.println("IP address: ");
+  Serial.println(WiFi.localIP());
+}
+
+int value = 0;
+
+void loop() {
+  delay(5000);
+  ++value;
+
+  Serial.print("connecting to ");
+  Serial.println(host);
+  
+  // Use WiFiClient class to create TCP connections
+  WiFiClient client;
+  const int httpPort =80 ;
+  if (!client.connect(host, httpPort)) {
+    Serial.println("connection failed");
+    return;
+  }
+  
+  // We now create a URI for the request
+  /*GET
+  String url = "/devices/你的设备号/datapoints?datastream_id=temp";
+  */
+  
+  //POST的URL
+  String url = "/devices/577128552/datapoints";
+  
+  Serial.print("Requesting URL: ");
+  Serial.println(url);
+  /*
+  // 发起请求，注意空格！
+    client.print(String("POST ") + url + " HTTP/1.1\r\n" +
+               "Host:" + host + "\r\n" + 
+               "api-key:hSqXWX36qWGPYxfmGcx7MwIrkP4="+ "\r\n" +
+               "Content-Length: 60"+"\r\n" +
+               "Connection: close\r\n\r\n"
+               +"{\"datastreams\":[{\"id\":\"temp\",\"datapoints\":[{\"value\":6}]}]}"+"\r\n"
+                );
+ 
+  */
+  //contentlength必须加，\r\n算两个字符，Connection: close要不要无所谓
+ client.print(String("GET ") + url + " HTTP/1.1\r\n" +
+               "Host: " + host + "\r\n" + 
+               "api-key:uhEc5USkTnhQmCx739Gk1Jj=Yzk="+ "\r\n" +
+               "Connection: close\r\n\r\n");
+  unsigned long timeout = millis();
+  while (client.available() == 0) {
+    if (millis() - timeout > 5000) {
+      Serial.println(">>> Client Timeout !");
+      client.stop();
+      return;
+    }
+  }
+  
+  // Read all the lines of the reply from server and print them to Serial
+  while(client.available()){
+    String line = client.readStringUntil('\r');
+    Serial.print(line);
+     char val = client.read();
+        if(val=='0'){//pc端发送0和1来控制
+          digitalWrite(2, LOW);
+       }
+       if(val=='1')
+       {
+           digitalWrite(2, HIGH);
+        }
+  }
+  
+  Serial.println();
+  Serial.println("closing connection");
+}
+
